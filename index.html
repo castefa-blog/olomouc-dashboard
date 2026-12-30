@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jak se rozhoduje v Olomouci</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: grafika dobrého deníku – věcná, občanská, bez stranických tónů
+   IDEA: obecní „úřední deska“ s šachovnicí z olomouckého znaku
+   PICTURE: párové pruhy – co trápí lidi vs. kolik prostoru tomu dává radnice
+   COLOUR and TYPE: modrá Olomouce (radnice) + červená (občané) na bílé; Inter Tight + Inter
+   LAYOUT: zjištění a klíčová čísla, velký graf, pak trendy, bydlení, kauzy, vyhledávání, metodika */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#14181f);--band:light-dark(#f3f5f8,#1b2029);--ink:light-dark(#14181f,#eef1f5);
+ --mut:light-dark(#5b6470,#9aa3ae);--line:light-dark(#e3e6ea,#2a303a);--axis:light-dark(#c2c7ce,#454c57);
+ --pub:light-dark(#d93a2b,#ef5a48);--bud:light-dark(#0f9d7a,#1fb58f);--gov:light-dark(#2559b5,#5b8de8);--head:#0f2a5c;--chip:light-dark(#e9eef7,#222a38)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.05;font-weight:700;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;font-weight:700;max-width:30ch}
+h3{font-size:16px;font-weight:600}
+p{max-width:68ch;margin:.6em 0}
+a{color:var(--gov)}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--band)}
+header{background:var(--head);color:#fff}
+header .dek{color:#d6def0;font-size:17px;max-width:62ch}
+.cheq{height:14px;background:repeating-linear-gradient(90deg,#d93a2b 0 14px,#fff 14px 28px)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:32px}
+.kpi b{display:block;font:600 clamp(28px,3.4vw,42px)/1.05 "Inter Tight",Inter,sans-serif}
+.kpi span{color:#c9d3e8;font-size:14px}
+.lead{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:18px 0 8px}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;border:0;background:transparent;color:var(--ink);padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gov);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--pub);outline-offset:2px}
+label.chk{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+label.chk input{width:20px;height:20px;accent-color:var(--gov)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rows{margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(120px,230px) minmax(0,1fr);gap:4px 16px;padding:10px 0;border-top:1px solid var(--line)}
+.row .lab{font-weight:500;font-size:15px;align-self:center}
+.bars{display:grid;gap:2px}
+.bar{display:flex;align-items:center;gap:8px;height:20px;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.bar s{display:block;height:16px;border-radius:0 4px 4px 0;flex:none;text-decoration:none}
+.bar.p s{background:var(--pub)}.bar.g s{background:var(--gov)}.bar.b s{background:var(--bud)}
+.note{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:20px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 14px 8px}
+.alt .card{background:var(--bg)}
+.card .v{font-size:13px;color:var(--mut)}
+.fig{position:relative;height:110px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.tall{height:150px}
+.stack{display:grid;gap:10px;margin-top:18px}
+.srow{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center;font-size:14px}
+.sbar{display:flex;gap:2px;height:24px}
+.sbar s{text-decoration:none;display:flex;align-items:center;padding:0 6px;color:#fff;font-size:12px;white-space:nowrap;overflow:visible}
+.sbar s:first-child{border-radius:0}.sbar s:last-child{border-radius:0 4px 4px 0}
+.search{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+input[type=search],select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--axis);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.res{list-style:none;padding:0;margin:14px 0 0}
+.res li{display:grid;grid-template-columns:96px 48px minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.res time,.res .t{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.org{font-size:12px;font-weight:600;border-radius:4px;padding:1px 6px;background:var(--chip);justify-self:start;align-self:start}
+.res .t,.res .lk{grid-column:3}
+.res .nm{font-weight:500}
+.lk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.lk a{padding:4px 0}
+.more{font:inherit;min-height:44px;padding:0 18px;margin-top:12px;border:1px solid var(--axis);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;max-width:260px;opacity:0;z-index:9;transition:opacity .12s}
+footer{font-size:14px;color:var(--mut)}
+footer li{margin:.3em 0}
+
+
+.toc{padding-block:28px;border-bottom:1px solid var(--line)}
+.toch{font-size:20px;margin-bottom:12px}
+.toc ol{list-style:none;counter-reset:t;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 24px}
+.toc li{counter-increment:t}
+.toc a{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:8px;padding:10px 0;text-decoration:none;color:var(--ink);border-top:1px solid var(--line);min-height:44px}
+.toc a::before{content:counter(t);grid-row:span 2;font:600 18px/1.3 "Inter Tight",Inter,sans-serif;color:var(--gov)}
+.toc b{font-weight:600}.toc span{font-size:14px;color:var(--mut)}
+.toc a:hover b{text-decoration:underline}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.lc{position:relative;height:300px;margin-top:8px}.lc>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hb{display:grid;grid-template-columns:minmax(120px,280px) minmax(0,1fr);gap:2px 14px;align-items:center;font-size:14px;padding:5px 0}
+.hb .t{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;color:var(--mut)}
+.hb s{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--gov);text-decoration:none;flex:none}
+.hb.hi s{background:var(--pub)}.hb.hi span:first-child{font-weight:600}
+select.sm{width:auto;min-width:180px}
+@media(max-width:600px){.hb{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto;max-width:100%}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:18px 0 8px}
+.kv div{border-top:3px solid var(--gov);padding-top:8px}.kv b{display:block;font:600 30px/1.1 "Inter Tight",Inter,sans-serif}.kv span{font-size:14px;color:var(--mut)}
+.mx{border-collapse:separate;border-spacing:2px;font-size:13px;margin-top:10px}
+.mx th{font-weight:500;text-align:left;padding:4px 6px;color:var(--mut);white-space:nowrap}
+.mx td{width:64px;height:40px;text-align:center;border-radius:4px;font-variant-numeric:tabular-nums}
+.tb{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.tb th{text-align:left;font-weight:600;padding:8px 6px;border-bottom:2px solid var(--line);white-space:nowrap}
+.tb th button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0;min-height:32px}
+.tb td{padding:7px 6px;border-bottom:1px solid var(--line)}.tb td.n{text-align:right;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;margin-top:24px}
+.close li{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.close .r{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+@media(max-width:600px){.tb{font-size:13px}.mx td{width:44px;height:34px}}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.search input{grid-column:1/-1}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.res li{grid-template-columns:84px minmax(0,1fr)}.res .org{grid-column:2;grid-row:1}.res .nm,.res .t,.res .lk{grid-column:1/-1}}
+@media(prefers-reduced-motion:no-preference){.bar s,.sbar s{transition:width .35s ease}}
+.sres li{grid-template-columns:84px minmax(0,1fr) auto}.sres .v{font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px;white-space:nowrap}
+.hist{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--axis);position:relative;margin-top:14px}
+.hist s{flex:1;background:var(--gov);border-radius:4px 4px 0 0;text-decoration:none;min-height:1px}.hist s.u{background:var(--pub)}
+.hist .lim{position:absolute;top:-6px;bottom:0;border-left:2px dashed var(--ink);font-size:12px;padding-left:4px;color:var(--mut)}
+.hx{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+@media(max-width:600px){.sres li{grid-template-columns:76px minmax(0,1fr)}.sres .v{grid-column:2}}
+</style>
+</head>
+<body>
+<header>
+ <div class="band wrap">
+  <p style="color:#c9d3e8;margin:0 0 14px;font-size:14px">Statutární město Olomouc · Zastupitelstvo a Rada města · 1997–2026</p>
+  <h1>Jak se rozhoduje v Olomouci</h1>
+  <p class="dek">Přehled zasedání Zastupitelstva a Rady města Olomouce: o čem se jednalo, jak se agenda a rozpočet vyvíjely v čase a jak odpovídají prioritám obyvatel z průzkumu spokojenosti.</p>
+  <div class="kpis" id="kpis"><div class="kpi"><b>…</b><span>načítám data</span></div></div>
+ </div>
+ <div class="cheq" aria-hidden="true"></div>
+</header>
+
+<nav class="band toc" aria-label="Obsah přehledu"><div class="wrap">
+ <h2 class="toch">Obsah</h2>
+ <ol>
+  <li><a href="#srovnani"><b>Co lidi trápí vs. program radnice vs. rozpočet</b><span>Priority z průzkumu, podíl bodů programu a podíl výdajů podle období</span></a></li>
+  <li><a href="#trendy"><b>Vývoj témat v čase</b><span>Podíl 13 oblastí na programu ve volebních obdobích 2002–2026</span></a></li>
+  <li><a href="#bydleni"><b>Bydlení na programu</b><span>Správa městských bytů a nová výstavba</span></a></li>
+  <li><a href="#kauzy"><b>Dlouhé příběhy</b><span>Hala, tramvajové tratě, tržnice, parkování, školy, petice</span></a></li>
+  <li><a href="#hlasovani"><b>Hlasování zastupitelstva</b><span>Shoda klubů, soudržnost, docházka zastupitelů, těsná hlasování</span></a></li>
+  <li><a href="#rozpocet"><b>Rozpočet a hospodaření</b><span>Plán vs. skutečnost, investice, dluh, výdaje podle oblastí, srovnání měst</span></a></li>
+  <li><a href="#smlouvy"><b>Smlouvy a zakázky</b><span>Registr smluv od 2016, dodavatelé, kolik firem soutěží o zakázky, hledání ve smlouvách</span></a></li>
+  <li><a href="#hledani"><b>Vyhledávání v bodech programu</b><span>25 tisíc bodů s odkazy na usnesení, zápisy a materiály</span></a></li>
+  <li><a href="#metodika"><b>Metodika a zdroje</b><span>Odkud data jsou a jak je číst</span></a></li>
+ </ol>
+</div></nav>
+
+<main>
+<section class="band" aria-labelledby="h-main" id="srovnani"><div class="wrap lead">
+ <h2 id="h-main">Co lidi trápí vs. program radnice vs. rozpočet</h2>
+ <p>Tři pohledy na stejné oblasti:
+ <span style="color:var(--pub)">■</span> podíl respondentů průzkumu spokojenosti 2023 (1 221 lidí), kteří oblast uvedli jako problém,
+ <span style="color:var(--gov)">■</span> podíl bodů programu zastupitelstva a rady v daném volebním období,
+ <span style="color:var(--bud)">■</span> podíl na skutečných výdajích města v daném období.
+ Každé číslo je z jiného celku. Srovnávejte proto pořadí a poměry, ne rozdíly v procentních bodech.</p>
+ <div class="ctrl">
+  <div class="seg" role="group" aria-label="Volební období" id="terms"></div>
+  <label class="chk"><input type="checkbox" id="norut"> Bez rutinní agendy</label>
+  <div class="legend"><span><i style="background:var(--pub)"></i>Lidé: % respondentů</span><span><i style="background:var(--gov)"></i>Program: % bodů</span><span><i style="background:var(--bud)"></i>Rozpočet: % výdajů</span></div>
+ </div>
+ <div class="rows" id="pairs" aria-live="polite"></div>
+ <p class="note">Rutinní agenda (týká se jen programu): povolení vjezdu, přidělování bytů, rozpočtové změny, kontrola usnesení apod. Zdravotnictví nebylo kategorií otevřené otázky, ale lidé ho řadí mezi nejdůležitější oblasti kvality života.
+ Přiřazení rozpočtu: doprava = MHD a dopravní obslužnost; stav silnic a chodníků = silnice, chodníky, parkoviště a ostatní komunikace; školy a vybavenost = školy, školky a sport; veřejný prostor = veřejné osvětlení, sítě a územní rozvoj; hluk a nepořádek = odpady a čistota. Parkoviště nejsou v rozpočtu oddělená od chodníků a participace nemá vlastní položku. Rozpočet období 2022–2026 zahrnuje roky 2023–2025.</p>
+</div></section>
+
+<section class="band alt" aria-labelledby="h-trend" id="trendy"><div class="wrap">
+ <h2 id="h-trend">Od roku 2014 roste prostor pro školy, zeleň a bydlení, participace ubývá</h2>
+ <p>Podíl bodů programu podle volebních období 2002–2026. Období 2002–2006 zahrnuje až body od roku 2003.</p>
+ <div class="grid" id="trend"></div>
+</div></section>
+
+<section class="band" aria-labelledby="h-hous" id="bydleni"><div class="wrap">
+ <h2 id="h-hous">Bydlení na programu: hlavně správa městských bytů</h2>
+ <p>Body o bydlení podle období. Většinou jde o přidělování a nájmy stávajících městských bytů. Body o nové výstavbě a bytové politice v letech 2014–2018 zmizely. Teď se vracejí, mimo jiné s Koncepcí bytové politiky 2026–2032.</p>
+ <div class="legend"><span><i style="background:var(--gov)"></i>Správa bytového fondu</span><span><i style="background:var(--pub)"></i>Výstavba a bytová politika</span></div>
+ <div class="stack" id="hous"></div>
+</div></section>
+
+<section class="band alt" aria-labelledby="h-cases" id="kauzy"><div class="wrap">
+ <h2 id="h-cases">Dlouhé příběhy: kolikrát se téma objevilo na programu</h2>
+ <p>Počet bodů programu ročně (2003–2026) podle klíčových slov v názvu. Pokles petic od roku 2024 souvisí i s novými pravidly rady pro jejich vyřizování, takže nemusí znamenat menší aktivitu občanů.</p>
+ <div class="grid" id="cases"></div>
+</div></section>
+
+<section class="band alt" aria-labelledby="h-vote" id="hlasovani"><div class="wrap">
+ <h2 id="h-vote">Hlasování zastupitelstva 2002–2026</h2>
+ <p id="v-lead">Jmenovité hlasování ze zveřejněných protokolů města.</p>
+ <div class="ctrl"><div class="seg" role="group" aria-label="Volební období" id="vterms"></div></div>
+ <div class="kv" id="vkv"></div>
+ <div class="two">
+  <div>
+   <h3>Jak často hlasovaly kluby stejně</h3>
+   <p class="note">Podíl hlasování, kdy většina obou klubů hlasovala stejně (pro / ne pro). Vysoká shoda obvykle odpovídá koaliční spolupráci.</p>
+   <div class="scroll"><table class="mx" id="vmx"></table></div>
+  </div>
+  <div>
+   <h3>Kluby</h3>
+   <p class="note">Soudržnost: jak jednotně členové klubu hlasují (index shody 0–100). Na vítězné straně: jak často se většina klubu shodla s výsledkem hlasování.</p>
+   <div class="scroll"><table class="tb" id="vkl"></table></div>
+  </div>
+ </div>
+ <div class="two">
+  <div>
+   <h3>Zastupitelé</h3>
+   <input type="search" id="vq" placeholder="Hledat jméno nebo klub" aria-label="Hledat zastupitele" style="margin-top:8px">
+   <div class="scroll"><table class="tb" id="vzt"></table></div>
+   <p class="note">Nepřítomnost: podíl hlasování, kdy byl zastupitel omluven nebo nepřítomen. S klubem: jak často hlasoval stejně jako většina jeho klubu.</p>
+  </div>
+  <div>
+   <h3>Nejtěsnější hlasování</h3>
+   <p class="note">K přijetí je potřeba 23 hlasů ze 45. Seřazeno podle toho, jak blízko byl počet hlasů pro k této hranici.</p>
+   <ul class="res close" id="vclose"></ul>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" aria-labelledby="h-rozp" id="rozpocet"><div class="wrap">
+ <h2 id="h-rozp">Rozpočet a hospodaření města 2010–2026</h2>
+ <p>Data Ministerstva financí (MONITOR státní pokladny), konsolidovaný rozpočet města. Rok 2026 je zatím jen do října.</p>
+ <div class="kv" id="rkv"></div>
+ <div class="two">
+  <div>
+   <h3>Investice: plán a skutečnost</h3>
+   <p class="note">Kapitálové výdaje v mil. Kč. Plán = rozpočet po všech změnách během roku.</p>
+   <div class="legend"><span><i style="background:var(--gov)"></i>Rozpočet po změnách</span><span><i style="background:var(--pub)"></i>Skutečně proinvestováno</span></div>
+   <div class="lc"><svg id="rinv" role="img" aria-label="Investice města: rozpočet po změnách a skutečnost 2010–2025"></svg></div>
+  </div>
+  <div>
+   <h3>Dluh a peníze na účtech</h3>
+   <p class="note">Stav ke konci roku v mil. Kč.</p>
+   <div class="legend"><span><i style="background:var(--pub)"></i>Dluh</span><span><i style="background:var(--gov)"></i>Peníze na bankovních účtech</span></div>
+   <div class="lc"><svg id="rdluh" role="img" aria-label="Dluh a zůstatky na účtech města 2010–2025"></svg></div>
+  </div>
+ </div>
+ <div class="two">
+  <div>
+   <h3>Kam šly peníze</h3>
+   <div class="ctrl"><select id="rrok" class="sm" aria-label="Rok"></select></div>
+   <div id="rodv"></div>
+   <p class="note">Skutečné výdaje podle odvětví rozpočtové skladby, mil. Kč. Propad sociálních výdajů po roce 2011 souvisí se sociální reformou: od roku 2012 vyplácí dávky stát přes úřady práce.</p>
+  </div>
+  <div>
+ <h3>Srovnání krajských měst (2025, na obyvatele)</h3>
+ <div class="ctrl"><select id="rmet" class="sm" aria-label="Ukazatel">
+  <option value="investice_na_ob">Investice na obyvatele (Kč)</option><option value="vydaje_na_ob">Výdaje na obyvatele (Kč)</option>
+  <option value="dluh_na_ob">Dluh na obyvatele (Kč)</option><option value="uspory_na_ob">Peníze na účtech na obyvatele (Kč)</option>
+  <option value="podil_investic_pct">Podíl investic na výdajích (%)</option><option value="plneni_vydaju_pct">Plnění výdajů rozpočtu po změnách (%)</option></select></div>
+ <div id="rmesta"></div>
+ <p class="note">Bez Prahy. Města se liší rozsahem úkolů (např. městské obvody v Brně a Ostravě), srovnání je proto orientační.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band alt" aria-labelledby="h-sml" id="smlouvy"><div class="wrap">
+ <h2 id="h-sml">Smlouvy a veřejné zakázky</h2>
+ <p id="s-lead">Smlouvy města z <a href="https://smlouvy.gov.cz/vyhledavani?subject_idnum=00299308">Registru smluv</a> (povinně zveřejňované od července 2016) a zakázky z <a href="https://www.eveza.cz/profil-zadavatele/statutarni-mesto-olomouc">profilu zadavatele</a>. Jen smlouvy samotného města, bez městských firem a příspěvkových organizací.</p>
+ <div class="kv" id="skv"></div>
+ <div class="two">
+  <div>
+   <h3>Nákupy města podle registru smluv</h3>
+   <p class="note">Součet hodnot smluv o dílo, objednávek, služeb a dodávek podle roku zveřejnění, mil. Kč bez DPH. Bez dotací, prodejů majetku, úvěrů a dodatků.</p>
+   <div class="lc"><svg id="snak" role="img" aria-label="Hodnota nákupních smluv města podle roku"></svg></div>
+  </div>
+  <div>
+   <h3>Kolik firem soutěží o zakázky</h3>
+   <p class="note">Zakázky na profilu zadavatele podle roku zahájení: průměrný počet nabídek a podíl zakázek, o které se ucházela jediná firma.</p>
+   <div class="legend"><span><i style="background:var(--pub)"></i>Jediná nabídka (%)</span></div>
+   <div class="lc"><svg id="sjed" role="img" aria-label="Podíl zakázek s jedinou nabídkou podle roku"></svg></div>
+  </div>
+ </div>
+ <div class="two">
+  <div>
+   <h3>Největší dodavatelé</h3>
+   <div class="ctrl"><select id="sobd" class="sm" aria-label="Volební období"></select></div>
+   <div id="sdod"></div>
+   <p class="note" id="sdodn"></p>
+  </div>
+  <div>
+   <h3>Druh zadávacího řízení</h3>
+   <div class="scroll"><table class="tb" id="spost"></table></div>
+   <h3 style="margin-top:22px">Kdo se o zakázky uchází nejčastěji</h3>
+   <div class="scroll"><table class="tb" id="sucast"></table></div>
+   <p class="note">Počet podaných nabídek a vyhraných zakázek na profilu zadavatele od roku 2016.</p>
+  </div>
+ </div>
+ <div class="two">
+  <div>
+   <h3>Hodnoty smluv kolem limitu pro zakázky malého rozsahu</h3>
+   <p class="note">Nákupní smlouvy podle poměru hodnoty k limitu, pod kterým město nemusí postupovat podle zákona o zadávání veřejných zakázek (2 mil. Kč u dodávek a služeb, 6 mil. Kč u staveb; od 3. 4. 2025 3 a 9 mil. Kč). Hromadění těsně pod limitem bývá v analýzách zakázek bráno jako signál k bližšímu pohledu, samo o sobě nic nedokazuje.</p>
+   <div id="shr"></div>
+  </div>
+  <div>
+   <h3>Hledat ve smlouvách</h3>
+   <div class="search" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
+    <input type="search" id="sq" placeholder="firma, ulice, předmět smlouvy" aria-label="Hledat ve smlouvách">
+    <select id="st" aria-label="Druh smlouvy"><option value="">Všechny druhy</option></select>
+   </div>
+   <p class="note" id="scnt">Seznam smluv se načte při prvním hledání.</p>
+   <ul class="res sres" id="sres"></ul>
+   <button class="more" id="smore" hidden>Zobrazit dalších 30</button>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" aria-labelledby="h-search" id="hledani"><div class="wrap">
+ <h2 id="h-search">Hledejte v 25 tisících bodů programu</h2>
+ <p>Ulice, čtvrť, stavba nebo firma. U každého bodu najdete odkazy na usnesení schůze (v PDF je plné znění rozhodnutí pod číslem bodu), zápis a hlasování, pokud je město zveřejnilo. U zastupitelstva vede „Materiál k bodu“ na důvodovou zprávu a přílohy.</p>
+ <div class="search">
+  <input type="search" id="q" placeholder="např. Tržnice, Slavonín, parkovací dům" aria-label="Hledaný text">
+  <select id="fo" aria-label="Orgán"><option value="">Rada i zastupitelstvo</option><option>ZMO</option><option>RMO</option></select>
+  <select id="fp" aria-label="Volební období"><option value="">Všechna období</option></select>
+  <select id="ft" aria-label="Téma"><option value="">Všechna témata</option></select>
+ </div>
+ <p class="note" id="cnt">Načítám body programu…</p>
+ <ul class="res" id="res"></ul>
+ <button class="more" id="more" hidden>Zobrazit dalších 50</button>
+</div></section>
+</main>
+
+<footer class="band alt" id="metodika"><div class="wrap">
+ <h3>Metodika a zdroje</h3>
+ <ul>
+  <li>Data o zasedáních a bodech programu: <a href="https://www.olomouc.eu/samosprava/zastupitelstvo-mesta/zasedani-zastupitelstva">zasedání zastupitelstva</a> a <a href="https://www.olomouc.eu/samosprava/rada-mesta/zasedani-rady">schůze rady</a> na olomouc.eu, staženo 3. 12. 2026.</li>
+  <li>Názory obyvatel: <a href="https://www.olomouc.eu/administrace/repository/gallery/articles/25_/25238/pruzkum-2023_Manazerske-shrnuti.cs.pdf">Průzkum spokojenosti obyvatel 2023</a> (AQE advisors pro město Olomouc, n = 1 221).</li>
+  <li>Body jsou k prioritám přiřazeny podle klíčových slov v názvu. Jeden bod může patřit k více oblastem. Počet bodů neříká nic o penězích ani o váze rozhodnutí: jeden bod „Majetkoprávní záležitosti“ může obsahovat desítky usnesení.</li>
+  <li>Hlasování zastupitelstva: z PDF protokolů hlasování (2002–2026). Součty hlasů pro, proti a zdržel se sedí s oficiálním souhrnem u 99,8 % hlasování. Chybí zasedání z 6. 4. 2020 (jiný formát) a z 8. 3. 2021 (protokol jen v archivu ZIP). Klub je uveden tak, jak je v protokolu.</li>
+  <li>Rozpočet: <a href="https://monitor.statnipokladna.gov.cz/ucetni-jednotka/00299308/prehled">MONITOR státní pokladny</a> (Ministerstvo financí), konsolidované údaje města, staženo 3. 12. 2026. Investice = kapitálové výdaje (třída 6 rozpočtové skladby), oblasti = seskupené paragrafy odvětvového třídění.</li>
+  <li>Smlouvy: <a href="https://smlouvy.gov.cz/vyhledavani?subject_idnum=00299308">Registr smluv</a>, export všech smluv s IČO města 00299308 (poslední verze), staženo 3. 12. 2026. Druh smlouvy je odvozen z předmětu podle klíčových slov. Hodnota bez DPH; kde je uvedena jen s DPH, je přepočtena koeficientem 1,21. Dodatky často uvádějí celkovou hodnotu smlouvy, proto nejsou v součtech nákupů.</li>
+  <li>Zakázky: XML export <a href="https://www.eveza.cz/profil-zadavatele/statutarni-mesto-olomouc">profilu zadavatele</a> (vyhláška o profilu zadavatele), staženo 3. 12. 2026. Profil neobsahuje drobné objednávky; počet nabídek je uveden jen u zakázek, kde město zveřejnilo účastníky.</li>
+  <li>Nezávislý projekt, prototyp. Neobsahuje hodnocení konkrétních politiků ani koalic.</li>
+ </ul>
+</div></footer>
+<div id="tip" role="tooltip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=1)=>Number(v).toLocaleString('cs-CZ',{minimumFractionDigits:d,maximumFractionDigits:d});
+const np=(v,d=1)=>nf(v,d)+'\u00a0%';
+const ni=v=>Number(v).toLocaleString('cs-CZ');
+const tip=$('#tip');
+document.addEventListener('pointermove',e=>{if(e.target.closest&&e.target.closest('[data-chart]'))return;const t=e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}
+ tip.textContent=t.dataset.tip;tip.style.opacity=1;const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=(e.clientY+16)+'px'});
+let S,term=5,norut=false;
+
+function kpis(){
+ const park=S.pr.find(p=>p.n==='Parkování');
+ $('#kpis').innerHTML=[
+  [ni(S.summ.meetings),'zasedání zastupitelstva a rady od roku 1997'],
+  [ni(S.summ.items),'bodů programu v databázi'],
+  [nf(park.s,0)+'\u00a0% → '+nf(park.a[5])+'\u00a0%','lidí trápí parkování → podíl bodů programu (2022–2026)'],
+  ['26 %','lidí se cítí dostatečně zapojeno do rozhodování (průzkum 2023)']
+ ].map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+
+function pairs(){
+ const max=25,key=norut?'r':'a',per=S.terms[term];
+ const rows=[...S.pr].sort((a,b)=>(b.s??-1)-(a.s??-1));
+ const bar=(cls,v,tipt)=>v==null?`<div class="bar ${cls}" data-tip="${esc(tipt)}"><span>–</span></div>`:`<div class="bar ${cls}" data-tip="${esc(tipt)}"><s style="width:${Math.max(v/max*82,.4)}%"></s>${nf(v)} %</div>`;
+ $('#pairs').innerHTML=rows.map(p=>{
+  const g=p[key][term],sv=p.s,bv=p.b?p.b[term]:null;
+  return `<div class="row"><div class="lab">${esc(p.n)}</div><div class="bars">
+   ${bar('p',sv,p.n+' · lidé: '+(sv==null?'nebylo kategorií otevřené otázky':nf(sv)+' % respondentů (2023)'))}
+   ${bar('g',g,p.n+' · program '+per+': '+nf(g)+' % bodů ('+ni(p.c[term])+' bodů)')}
+   ${bar('b',bv,p.n+' · rozpočet '+per+': '+(bv==null?(S.bnote&&S.bnote[p.n]||'bez rozpočtové položky'):nf(bv)+' % skutečných výdajů'+(p.bk?' ('+p.bk.join(', ')+')':'')))}
+  </div></div>`}).join('');
+}
+function termButtons(){
+ const show=[2,3,4,5];
+ $('#terms').innerHTML=show.map(i=>`<button type="button" data-i="${i}" aria-pressed="${i===term}">${S.terms[i].replace('–','–')}</button>`).join('');
+ $('#terms').onclick=e=>{const b=e.target.closest('button');if(!b)return;term=+b.dataset.i;termButtons();pairs()};
+}
+
+function spark(svg,vals,labels,fmt,opt={}){
+ const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,pl=4,pr=opt.bars?4:46,pt=opt.bars?20:10,pb=opt.axis?18:6;
+  const mx=Math.max(...vals,opt.min||0)||1,n=vals.length,x=i=>pl+(opt.bars?(i+.5):i)*(W-pl-pr)/(opt.bars?n:n-1),y=v=>pt+(H-pt-pb)*(1-v/mx);
+  let h=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="var(--axis)"/>`;
+  if(opt.bars){const bw=Math.max(2,Math.min(12,(W-pl-pr)/n-2));
+   h+=vals.map((v,i)=>v?`<path d="M${x(i)-bw/2},${H-pb} V${y(v)+Math.min(3,(H-pb-y(v)))} q0,-3 3,-3 h${bw-6} q3,0 3,3 V${H-pb}Z" fill="var(--gov)"><title>${labels[i]}: ${v}</title></path>`:'').join('');
+   const im=vals.indexOf(Math.max(...vals));h+=`<text x="${x(im)}" y="${y(vals[im])-4}" text-anchor="middle" font-size="12" fill="var(--mut)">${vals[im]}</text>`;
+  }else{
+   h+=`<path d="${vals.map((v,i)=>(i?'L':'M')+x(i)+','+y(v)).join('')}" fill="none" stroke="var(--gov)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+   h+=vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${i===n-1?4.5:3}" fill="var(--gov)" stroke="var(--bg)" stroke-width="2"><title>${labels[i]}: ${fmt(v)}</title></circle>`).join('');
+   h+=`<text x="${x(n-1)+8}" y="${y(vals[n-1])+4}" font-size="13" fill="var(--ink)">${fmt(vals[n-1])}</text>`;
+  }
+  if(opt.axis&&W>200)h+=`<text x="${pl}" y="${H-3}" font-size="11" fill="var(--mut)">${labels[0]}</text><text x="${W-pr}" y="${H-3}" font-size="11" fill="var(--mut)" text-anchor="end">${labels[labels.length-1]}</text>`;
+  svg.innerHTML=h};
+ const ro=new ResizeObserver(draw);ro.observe(svg);
+}
+
+function trend(){
+ const el=$('#trend');
+ el.innerHTML=S.pr.map((p,i)=>`<div class="card"><h3>${esc(p.n)}</h3><div class="v">${nf(p.a[0])} % → ${nf(p.a[5])} % bodů</div><div class="fig"><svg id="tr${i}" role="img" aria-label="${esc(p.n)}: podíl bodů podle období, od ${nf(p.a[0])} % do ${nf(p.a[5])} %"></svg></div></div>`).join('');
+ S.pr.forEach((p,i)=>spark($('#tr'+i),p.a,S.terms,v=>nf(v)+' %',{axis:true}));
+}
+
+function housing(){
+ const mx=Math.max(...S.housing.map(([a,b])=>a+b));
+ $('#hous').innerHTML=S.housing.map(([a,b],i)=>`<div class="srow"><span>${S.terms[i]}</span><div class="sbar">
+  <s style="width:${a/mx*100}%;background:var(--gov)" data-tip="${S.terms[i]} · správa fondu: ${a} bodů">${a}</s>
+  ${b?`<s style="width:${Math.max(b/mx*100,.6)}%;background:var(--pub)" data-tip="${S.terms[i]} · výstavba a politika: ${b} bodů">${b/mx>.04?b:''}</s><span class="note" style="align-self:center;padding-left:6px">${b/mx>.04?'':b}</span>`:'<span class="note" style="align-self:center;padding-left:6px">0</span>'}
+ </div></div>`).join('');
+}
+
+function cases(){
+ const names=Object.keys(S.cases);
+ $('#cases').innerHTML=names.map((k,i)=>{const v=S.cases[k],t=v.reduce((a,b)=>a+b,0);
+  return `<div class="card"><h3>${esc(k)}</h3><div class="v">${ni(t)} bodů celkem</div><div class="fig tall"><svg id="cs${i}" role="img" aria-label="${esc(k)}: ${t} bodů v letech 2003–2026"></svg></div></div>`}).join('');
+ names.forEach((k,i)=>spark($('#cs'+i),S.cases[k],S.caseYears,v=>v,{bars:true,axis:true}));
+}
+
+
+/* hlasování */
+let VD=null,vterm=5,vsort=['j',1];
+const blue=['#e6f0fc','#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'];
+const shade=v=>{if(v==null)return['transparent','var(--mut)'];const i=Math.max(0,Math.min(7,Math.round((v-60)/40*7)));return[blue[i],i>=4?'#fff':'#14181f']};
+function vrender(){
+ const o=VD.terms[vterm],t=VD.obdobi[o],k=VD.kluby[o];
+ $('#vterms').innerHTML=VD.terms.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===vterm}">${x}</button>`).join('');
+ $('#vkv').innerHTML=[[ni(t.hlasovani),'hlasování'],[nf(t.jednomyslne_pct)+'\u00a0%','jednomyslných (nikdo proti ani se nezdržel)'],[nf(t.sporne_pct)+'\u00a0%','sporných (aspoň čtvrtina proti nebo zdržel se)'],[ni(t.neprijato),'nepřijatých návrhů']].map(([b,x])=>`<div><b>${b}</b><span>${x}</span></div>`).join('');
+ $('#vmx').innerHTML='<tr><th></th>'+k.parties.map(p=>`<th scope="col" style="writing-mode:vertical-rl;transform:rotate(180deg);height:120px">${esc(p)}</th>`).join('')+'</tr>'+k.parties.map((a,i)=>`<tr><th scope="row">${esc(a)}</th>${k.shoda[i].map((v,j)=>{const [bg,fg]=shade(i===j?null:v);return `<td style="background:${bg};color:${fg}" data-tip="${esc(a)} × ${esc(k.parties[j])}: ${v==null?'bez dat':nf(v)+' % shoda'}">${i===j?'–':v==null?'':Math.round(v)}</td>`}).join('')}</tr>`).join('');
+ $('#vkl').innerHTML='<tr><th>Klub</th><th class="n">Soudržnost</th><th class="n">Na vítězné straně</th></tr>'+k.parties.map((p,i)=>`<tr><td>${esc(p)}</td><td class="n">${k.soudr[i]==null?'–':nf(k.soudr[i])}</td><td class="n">${k.vitez[i]==null?'–':nf(k.vitez[i])+'\u00a0%'}</td></tr>`).join('');
+ vtable();
+ $('#vclose').innerHTML=VD.sporne[o].filter(r=>!/ZMATEČN/i.test(r[1])).slice(0,10).map(r=>{const [y,m,d]=r[0].split('-').map(Number);return `<li><time datetime="${esc(r[0])}">${d}. ${m}. ${y}</time>${r[6]?`<a href="${esc(r[6])}">${esc(r[1])}</a>`:`<span>${esc(r[1])}</span>`}<span class="r">${r[2]} pro · ${r[3]} proti · ${r[4]} zdrž. · ${r[5]}</span></li>`}).join('');
+}
+function vtable(){
+ const o=VD.terms[vterm],q=fold($('#vq').value.trim());
+ let rows=VD.zastupitele.filter(r=>r[1]===o&&(!q||fold(r[0]+' '+r[2]).includes(q)));
+ const col={j:0,k:2,h:3,n:4,s:5}[vsort[0]];rows.sort((a,b)=>{const x=a[col],y=b[col];return (typeof x==='string'?x.localeCompare(y,'cs'):(x??-1)-(y??-1))*vsort[1]});
+ const th=(k,l,n)=>`<th${n?' class="n"':''}><button type="button" data-s="${k}" aria-label="Seřadit podle: ${l}">${l}${vsort[0]===k?(vsort[1]>0?' ↑':' ↓'):''}</button></th>`;
+ $('#vzt').innerHTML='<tr>'+th('j','Jméno')+th('k','Klub')+th('h','Hlasování',1)+th('n','Nepřítomnost',1)+th('s','S klubem',1)+'</tr>'+rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[2])}</td><td class="n">${ni(r[3])}</td><td class="n">${nf(r[4])}\u00a0%</td><td class="n">${r[5]==null?'–':nf(r[5])+'\u00a0%'}</td></tr>`).join('');
+}
+
+
+/* rozpočet */
+let RD=null;
+const mld=v=>v>=1000?nf(v/1000,2)+'\u00a0mld. Kč':nf(v,0)+'\u00a0mil. Kč';
+function lineChart(svg,xs,series,fmt){
+ const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,pl=W<520?36:52,pr=12,pt=12,pb=26;
+  const all=series.flatMap(s=>s.v.filter(v=>v!=null)); const mx=Math.max(...all)*1.08||1;
+  const x=i=>pl+i*(W-pl-pr)/(xs.length-1), y=v=>pt+(H-pt-pb)*(1-v/mx);
+  const step=Math.pow(10,Math.floor(Math.log10(mx/4))); const tick=[1,2,5,10].map(k=>k*step).find(t=>mx/t<=5)||step;
+  let h='';for(let t=0;t<=mx;t+=tick){h+=`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${ni(t)}</text>`}
+  xs.forEach((l,i)=>{if(W<520?i%5===0||i===xs.length-1:i%3===0||i===xs.length-1)h+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${l}</text>`});
+  series.forEach(s=>{const pts=s.v.map((v,i)=>v==null?null:[x(i),y(v)]);let d='';pts.forEach((p,i)=>{if(p)d+=(d&&pts[i-1]?'L':'M')+p[0]+','+p[1]});
+   h+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+   const li=s.v.length-1-[...s.v].reverse().findIndex(v=>v!=null); h+=`<circle cx="${x(li)}" cy="${y(s.v[li])}" r="4.5" fill="${s.c}" stroke="var(--bg)" stroke-width="2"/>`});
+  h+=`<line id="${svg.id}-x" y1="${pt}" y2="${H-pb}" stroke="var(--axis)" visibility="hidden"/><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="transparent" data-chart="1" id="${svg.id}-hit"/>`;
+  svg.innerHTML=h;
+  const hit=svg.querySelector('#'+svg.id+'-hit'),cx=svg.querySelector('#'+svg.id+'-x');
+  hit.onpointermove=e=>{const r=svg.getBoundingClientRect();const i=Math.max(0,Math.min(xs.length-1,Math.round((e.clientX-r.left-pl)/((W-pl-pr)/(xs.length-1)))));cx.setAttribute('x1',x(i));cx.setAttribute('x2',x(i));cx.setAttribute('visibility','visible');
+   tip.textContent=xs[i]+': '+series.map(s=>s.n+' '+(s.v[i]==null?'–':fmt(s.v[i]))).join(' · ')+(series[0].extra?series[0].extra(i):'');tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+16)+'px'};
+  hit.onpointerleave=()=>{cx.setAttribute('visibility','hidden');tip.style.opacity=0}};
+ new ResizeObserver(draw).observe(svg);
+}
+function rrender(){
+ const R=RD.roky.filter(r=>r.cely_rok), L=R[R.length-1], ob=L.obyvatele;
+ $('#rkv').innerHTML=[[mld(L.vydaje_skutecnost),`výdaje ${L.rok} (rozpočet po změnách ${mld(L.vydaje_po_zmenach)})`],[mld(L.kapitalove_skutecnost),`investice ${L.rok}, ${nf(L.plneni_investic_pct,0)}\u00a0% rozpočtu po změnách`],[mld(L.dluh),`dluh ke konci ${L.rok} (${ni(Math.round(L.dluh*1e6/ob))} Kč na obyvatele)`],[mld(L.uspory),`peníze na bankovních účtech ke konci ${L.rok}`]].map(([b,x])=>`<div><b>${b}</b><span>${esc(x)}</span></div>`).join('');
+ const xs=R.map(r=>r.rok);
+ const inv=[{n:'Rozpočet po změnách',c:'var(--gov)',v:R.map(r=>r.kapitalove_po_zmenach)},{n:'Skutečnost',c:'var(--pub)',v:R.map(r=>r.kapitalove_skutecnost)}];
+ inv[0].extra=i=>` · plnění ${nf(R[i].plneni_investic_pct,0)} %`;
+ lineChart($('#rinv'),xs,inv,v=>ni(Math.round(v))+' mil.');
+ lineChart($('#rdluh'),xs,[{n:'Dluh',c:'var(--pub)',v:R.map(r=>r.dluh)},{n:'Na účtech',c:'var(--gov)',v:R.map(r=>r.uspory)}],v=>ni(Math.round(v))+' mil.');
+ const per=Object.keys(RD.odvetvi);$('#rrok').innerHTML=per.map(p=>`<option value="${p}">${p.endsWith('12')?'20'+p.slice(0,2):'20'+p.slice(0,2)+' (do října)'}</option>`).reverse().join('');
+ const ro=()=>{const p=$('#rrok').value,d=RD.odvetvi[p];const rows=Object.entries(d).filter(([k])=>k!=='Ostatní').sort((a,b)=>b[1][2]-a[1][2]);const mx=rows[0][1][2],tot=rows.reduce((a,r)=>a+r[1][2],0);
+  $('#rodv').innerHTML=rows.map(([k,v])=>`<div class="hb" data-tip="${esc(k)}: skutečnost ${ni(Math.round(v[2]))} mil. Kč, rozpočet po změnách ${ni(Math.round(v[1]))} mil. Kč"><span>${esc(k)}</span><span class="t"><s style="width:${Math.max(v[2]/mx*70,.5)}%"></s>${ni(Math.round(v[2]))} mil. · ${nf(100*v[2]/tot)}\u00a0%</span></div>`).join('')};
+ $('#rrok').value=per.filter(p=>p.endsWith('12')).pop();$('#rrok').onchange=ro;ro();
+ if($('#rsr'))$('#rsr').innerHTML='<tr><th>Oblast</th><th>Lidé (průzkum)</th><th class="n">Program</th><th class="n">Výdaje</th></tr>'+RD.srovnani.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${r[2]==null?'–':nf(r[2])+'\u00a0%'}</td><td class="n">${nf(r[3])}\u00a0%</td></tr>`).join('');
+ const rm=()=>{const k=$('#rmet').value,pct=k.endsWith('pct');const rows=[...RD.mesta].filter(m=>m[k]!=null).sort((a,b)=>b[k]-a[k]);const mx=rows[0][k];
+  $('#rmesta').innerHTML=rows.map(m=>`<div class="hb${m.mesto==='Olomouc'?' hi':''}"><span>${esc(m.mesto)}</span><span class="t"><s style="width:${Math.max(m[k]/mx*70,.5)}%"></s>${pct?nf(m[k])+'\u00a0%':ni(m[k])+'\u00a0Kč'}</span></div>`).join('')};
+ $('#rmet').onchange=rm;rm();
+}
+
+/* smlouvy a zakázky */
+let SD,SL,shits=[],sshown=0;
+const mil=v=>ni(Math.round(v/1e6))+' mil. Kč';
+function srender(){
+ const sm=SD.smlouvy,zk=SD.zakazky,ob=sm.dodavatele['2022–2026'];
+ $('#skv').innerHTML=[[ni(sm.celkem),'smluv města v registru od 7/2016'],[nf(ob.celkem/1e9)+' mld. Kč','nákupy v období 2022–2026 (bez DPH)'],[nf(zk.prumer_nabidek),`nabídky v průměru na zakázku (${ni(zk.s_nabidkami)} zakázek)`],[np(zk.jedna_nabidka_pct),'zakázek mělo jedinou nabídku']].map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+ const ys=sm.roky.slice(1), nak=sm.nakupy_hodnota.slice(1).map(v=>v/1e6);
+ const s1=[{n:'Nákupy',c:'var(--gov)',v:nak}];s1[0].extra=i=>` · počet ${ni(sm.pocty['Nákupy'][i+1])} smluv${i===ys.length-1?' (rok 2026 neúplný)':''}`;
+ lineChart($('#snak'),ys,s1,v=>ni(Math.round(v))+' mil. Kč');
+ const s2=[{n:'Jediná nabídka',c:'var(--pub)',v:zk.po_rocich.map(r=>r[2])}];s2[0].extra=i=>` · průměr ${nf(zk.po_rocich[i][1],1)} nabídky · ${ni(zk.po_rocich[i][0])} zakázek`;
+ lineChart($('#sjed'),zk.roky,s2,v=>nf(v)+' %');
+ const obs=Object.keys(sm.dodavatele).filter(o=>o!=='2026–2030');$('#sobd').innerHTML=obs.map(o=>`<option>${o}</option>`).reverse().join('');
+ const dr=()=>{const d=sm.dodavatele[$('#sobd').value],t=d.top.slice(0,15),mx=t[0][3];
+  $('#sdod').innerHTML=t.map(r=>`<div class="hb" data-tip="${esc(r[0])} (IČO ${r[1]}): ${ni(r[2])} smluv, ${mil(r[3])}"><span>${esc(r[0])}</span><span class="t"><s style="width:${Math.max(r[3]/mx*62,.5)}%"></s>${ni(Math.round(r[3]/1e6))} mil.</span></div>`).join('');
+  $('#sdodn').textContent=`Nákupní smlouvy v období ${$('#sobd').value}${$('#sobd').value==='2014–2018'?' (registr až od 7/2016)':''}: ${ni(d.pocet_dodavatelu)} dodavatelů, ${mil(d.celkem)} bez DPH. Prvních deset dodavatelů má ${np(d.podil_top10)} objemu. Bez městských firem a organizací. Velké položky jsou často jednorázové stavby (např. tramvajová trať) nebo stravenky pro zaměstnance.`};
+ $('#sobd').onchange=dr;dr();
+ $('#spost').innerHTML='<tr><th>Řízení</th><th class="n">Zakázek</th><th class="n">Ø nabídek</th><th class="n">1 nabídka</th></tr>'+zk.postupy.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${ni(r[1])}</td><td class="n">${nf(r[2])}</td><td class="n">${np(r[3])}</td></tr>`).join('');
+ $('#sucast').innerHTML='<tr><th>Firma</th><th class="n">Nabídek</th><th class="n">Vyhráno</th><th class="n">Úspěšnost</th></tr>'+zk.ucastnici.slice(0,12).map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${ni(r[2])}</td><td class="n">${ni(r[3])}</td><td class="n">${nf(100*r[3]/r[2],0)} %</td></tr>`).join('');
+ const h=sm.hranice,hm=Math.max(...h.pocty);
+ $('#shr').innerHTML=`<div class="hist">${h.pocty.map((n,i)=>`<s class="${h.biny[i]>=0.9&&h.biny[i]<1?'u':''}" style="height:${n/hm*100}%" data-tip="${nf(h.biny[i]*100,0)}–${nf(h.biny[i]*100+5,0)} % limitu: ${n} smluv"></s>`).join('')}<span class="lim" style="left:50%">limit</span></div><div class="hx"><span>50 % limitu</span><span>100 %</span><span>150 %</span></div>`;
+}
+function sinit(){
+ if(SL)return;SL='loading';$('#scnt').textContent='Načítám seznam smluv…';
+ load('data/smlouvy_seznam.json').then(d=>{SL=d;SL.f=SL.s.map(r=>fold(r[2]+' '+r[5]));$('#st').innerHTML+=SL.typy.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('');srun()}).catch(()=>{$('#scnt').textContent='Seznam smluv se nepodařilo načíst.'});
+}
+function srun(){
+ if(!SL||SL==='loading')return;const q=fold($('#sq').value.trim()),t=$('#st').value;
+ shits=[];for(let i=0;i<SL.s.length;i++){if(t!==''&&SL.s[i][3]!=+t)continue;if(q&&!SL.f[i].includes(q))continue;shits.push(i)}
+ const sum=shits.reduce((a,i)=>a+(SL.s[i][4]||0),0);
+ $('#scnt').textContent=`${ni(shits.length)} smluv, součet uvedených hodnot ${mil(sum)} bez DPH`;$('#sres').innerHTML='';sshown=0;srender2(30)}
+function srender2(n){
+ $('#sres').insertAdjacentHTML('beforeend',shits.slice(sshown,sshown+n).map(i=>{const r=SL.s[i];return `<li><time>${r[1].split('-').reverse().join('. ')}</time><div><a class="nm" href="https://smlouvy.gov.cz/smlouva/${r[0]}" target="_blank" rel="noopener">${esc(r[2])}</a><div class="t">${esc(r[5]||'')} · ${esc(SL.typy[r[3]])}</div></div><span class="v">${r[4]==null?'bez hodnoty':ni(r[4])+' Kč'}</span></li>`}).join(''));
+ sshown+=n;$('#smore').hidden=sshown>=shits.length}
+
+/* vyhledávání */
+let B,hits=[],shown=0;
+const PRE='https://www.olomouc.eu/samosprava/zastupitelstvo-mesta/zasedani-zastupitelstva/materialy/usneseni/';
+const fold=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function initSearch(){
+ B.f=B.i.map(r=>fold(r[3]));
+ $('#fp').innerHTML+=[...new Set(B.m.map(m=>m[3]))].reverse().map(p=>`<option>${esc(p)}</option>`).join('');
+ $('#ft').innerHTML+=B.t.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('');
+ let tm;['q','fo','fp','ft'].forEach(id=>$('#'+id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,150)}));
+ $('#more').onclick=()=>render(50);
+ run();
+}
+function run(){
+ const q=fold($('#q').value.trim()),o=$('#fo').value,p=$('#fp').value,t=$('#ft').value;
+ const words=q.split(/\s+/).filter(Boolean);
+ hits=[];
+ for(let k=0;k<B.i.length;k++){const r=B.i[k],m=B.m[r[0]];
+  if(o&&m[1]!==o)continue;if(p&&m[3]!==p)continue;if(t!==''&&r[2]!=+t)continue;
+  if(words.length&&!words.every(w=>B.f[k].includes(w)))continue;hits.push(k)}
+ const n=hits.length,w=n===1?'bod odpovídá':n>=2&&n<=4?'body odpovídají':'bodů odpovídá';
+ $('#cnt').textContent=(q||o||p||t!=='')?`${ni(n)} ${w} filtru, od nejnovějších.`:`${ni(n)} bodů celkem, od nejnovějších.`;
+ $('#res').innerHTML='';shown=0;render(50);
+}
+function render(n){
+ const d=new Intl.DateTimeFormat('cs-CZ'),R='https://olomouc.eu/administrace/repository/gallery/articles/';
+ const full=u=>u&&u.startsWith('@')?R+u.slice(1):u;
+ const html=hits.slice(shown,shown+n).map(k=>{const r=B.i[k],m=B.m[r[0]];
+  const [y,mo,da]=m[2].split('-').map(Number);
+  const links=[[r[4]?(r[4].startsWith('~')?PRE+r[4].slice(1):r[4]):'','Materiál k bodu'],[m[4],'Program schůze'],[full(m[5]),'Usnesení (PDF)'],[full(m[6]),'Zápis'],[full(m[7]),'Hlasování']]
+   .filter(([u])=>u).map(([u,l])=>`<a href="${esc(u)}">${l}</a>`).join('');
+  return `<li><time datetime="${esc(m[2])}">${d.format(new Date(y,mo-1,da))}</time><span class="org">${esc(m[1])}</span><span class="nm">${esc(r[3])}</span><span class="t">${esc(B.t[r[2]])} · bod ${esc(r[1])}</span><span class="lk">${links}</span></li>`}).join('');
+ $('#res').insertAdjacentHTML('beforeend',html);shown+=n;$('#more').hidden=shown>=hits.length;
+}
+
+async function load(url,onp){
+ const r=await fetch(url);const tot=+r.headers.get('content-length')||0;const rd=r.body.getReader();let got=0,ch=[];
+ for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;onp&&onp(got,tot)}
+ return JSON.parse(new TextDecoder().decode(await new Blob(ch).arrayBuffer()));
+}
+(async()=>{
+ try{S=await load('data/souhrn.json');kpis();termButtons();pairs();trend();housing();cases();
+  $('#norut').onchange=e=>{norut=e.target.checked;pairs()};
+ }catch(e){$('#kpis').innerHTML='<div class="kpi"><span>Data se nepodařilo načíst.</span></div>'}
+
+ try{VD=await load('data/hlasovani.json');$('#v-lead').textContent=`Jmenovité hlasování ze zveřejněných protokolů města: ${ni(VD.meta.zasedani)} zasedání, ${ni(VD.meta.hlasovani)} hlasování a ${ni(VD.meta.hlasu)} hlasů ${ni(VD.meta.zastupitelu)} zastupitelů. Rada města hlasování nezveřejňuje.`;vrender();
+  $('#vterms').onclick=e=>{const b=e.target.closest('button');if(!b)return;vterm=+b.dataset.i;vrender()};
+  $('#vq').oninput=vtable;$('#vzt').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;const k=b.dataset.s;vsort=vsort[0]===k?[k,-vsort[1]]:[k,k==='j'||k==='k'?1:-1];vtable()};
+ }catch(e){$('#v-lead').textContent='Data o hlasování se nepodařilo načíst.'}
+ try{RD=await load('data/rozpocet.json');rrender()}catch(e){$('#rkv').innerHTML='<div><span>Data o rozpočtu se nepodařilo načíst.</span></div>'}
+ try{SD=await load('data/smlouvy.json');srender();
+  let tm;['sq','st'].forEach(id=>$('#'+id).addEventListener('input',()=>{sinit();clearTimeout(tm);tm=setTimeout(srun,150)}));$('#sq').addEventListener('focus',sinit);$('#smore').onclick=()=>srender2(30);
+ }catch(e){$('#skv').innerHTML='<div><span>Data o smlouvách se nepodařilo načíst.</span></div>'}
+ try{B=await load('data/body.json',(g,t)=>{$('#cnt').textContent=`Načítám body programu… ${nf(g/1048576)} MB`+(t?` z ${nf(t/1048576)} MB`:'')});initSearch()}
+ catch(e){$('#cnt').textContent='Body programu se nepodařilo načíst.'}
+})();
+}
+</script>
+</body>
+</html>
